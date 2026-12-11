@@ -68,7 +68,7 @@ mai catalog
 
 ## 面向中文开发者调优的 Skill
 
-内置 **7 个 SDD 阶段 Skill + 5 个辅助 Skill + 4 个工作流 Skill**，围绕职责边界、输入输出、评审尺度与阶段衔接做了深度调优。中文指引和文档模板覆盖需求澄清、业务规则、交互文案与技术评审；既方便开发者阅读和决策，也为 Coding Agent 提供明确的执行上下文。
+内置 **7 个 SDD 阶段 Skill + 6 个辅助 Skill + 4 个工作流 Skill**，围绕职责边界、输入输出、评审尺度与阶段衔接做了深度调优。中文指引和文档模板覆盖需求澄清、业务规则、交互文案与技术评审；既方便开发者阅读和决策，也为 Coding Agent 提供明确的执行上下文。
 
 | Skill | 用途 | 调优重点 |
 |---|---|---|
@@ -82,10 +82,13 @@ mai catalog
 | [my-review-code](assets/skills/my-review-code/SKILL.md) | 评审代码与交付质量 | 对照需求审查真实路径，按影响分级，附证据与最小修复建议 |
 | [my-analyze-debt](assets/skills/my-analyze-debt/SKILL.md) | 分析技术债与偿债机会 | 沿证据识别持续成本，比较全局最优与 MVP 方案，让用户选择下一步 |
 | [my-create-worktree](assets/skills/my-create-worktree/SKILL.md) | 创建隔离工作区 | 隔离 Git 分支与工作目录，支持并行开发 |
+| [my-create-workspace](assets/skills/my-create-workspace/SKILL.md) | 准备跨仓库功能工作区 | 为各成员创建 worktree、继承 mai 配置，并在共享 specs 中登记伙伴与初始化结果 |
 | [my-create-memory](assets/skills/my-create-memory/SKILL.md) | 沉淀长期偏好 | 审慎提炼、合并和修订偏好，按项目与场景复用 |
 | [my-ai-infra](assets/skills/my-ai-infra/SKILL.md) | 维护全局与项目 AI 资产 | 通过 mai 管理个人资产库、项目资产、装配配置与同步检查 |
 
 每个 Skill 都可以独立调用，也可以由工作流 Skill 连续编排。已有明确需求或方案时，从对应阶段接续即可。
+
+前后端分属不同仓库时，可在已安装 `my-create-workspace` 的仓库会话中提供功能目标、specs 来源和成员仓库地址。Skill 为各成员准备独立 worktree 和 mai 配置，生成共享 `WORKSPACE.md` 及本地伙伴上下文。各成员继续在自己的 worktree 使用原有 mai 流程，按需读取共享资料。脚本在 workspace 根目录生成 `workspace.request.json`，保存本次准备目标，预检、创建与重试使用同一文件；`.mai-workspace.json` 保存实际配置、基线、进度和错误。输入与执行契约见 [跨仓库工作区](assets/skills/my-create-workspace/references/workspace-contract.md)。
 
 技术债治理贯穿各阶段：设计核对边界、复用与契约，代码评审关注本次新增或放大的持续成本，验收确认业务不变量与治理证据。需要盘点模块或系统存量时，单独调用 `my-analyze-debt`，例如“分析订单模块的技术债，给出证据和优先偿还建议”。它会分析债务、比较全局最优与 MVP 解决方案，并让用户选择下一步，无需先创建 Feature；后续偿债按选择及任务授权推进。
 

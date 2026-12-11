@@ -39,6 +39,7 @@ mai memory delete ID --revision HASH [--project PATH] [--scope project|global]
 mai 与 my-ai-infra 共用全部命令和选项。
 --home PATH   指定个人资产库（或 MY_AI_INFRA_HOME）
 --yes         使用已保存偏好，跳过交互选择
+--no-removals  init / sync 在实际写入计划中拒绝移除动作
 --conflict merge|replace|abort  项目冲突策略，默认 merge；replace 先备份，abort 遇冲突终止
 --help        显示帮助
 --version     显示版本（或 -v）
@@ -55,7 +56,7 @@ function parse(args) {
     const arg = ({ '-h': '--help', '-v': '--version' })[args[i]] || args[i];
     if (!arg.startsWith('--')) { positionals.push(arg); continue; }
     const equal = arg.indexOf('='), name = arg.slice(2, equal < 0 ? undefined : equal);
-    if (['yes', 'dry-run', 'help', 'version'].includes(name)) {
+    if (['yes', 'dry-run', 'help', 'version', 'no-removals'].includes(name)) {
       if (equal >= 0) throw Error(`Flag does not accept a value: --${name}`);
       options[name] = true; continue;
     }
@@ -87,8 +88,8 @@ export async function main(args = process.argv.slice(2)) {
   if (command === 'version' || options.version) { console.log((await readJSON(PACKAGE, 'package.json')).version); return; }
   if (command === 'help') { console.log(HELP); return; }
   const allowed = {
-    setup: ['tools', 'skills', 'yes'], upgrade: [], init: ['project', 'tools', 'skills', 'yes', 'dry-run', 'conflict'],
-    plan: ['project', 'tools', 'skills', 'dry-run', 'conflict'], sync: ['project', 'tools', 'skills', 'yes', 'dry-run', 'conflict'],
+    setup: ['tools', 'skills', 'yes'], upgrade: [], init: ['project', 'tools', 'skills', 'yes', 'dry-run', 'conflict', 'no-removals'],
+    plan: ['project', 'tools', 'skills', 'dry-run', 'conflict'], sync: ['project', 'tools', 'skills', 'yes', 'dry-run', 'conflict', 'no-removals'],
     doctor: ['project'], config: ['project'], defaults: ['tools', 'skills'], catalog: [], agents: [],
     asset: sub === 'edit' ? ['file','type'] : ['type'], web: ['project', 'port'],
     memory: { bind: ['project','project-id'], get: ['project','scope'], recall: ['project','scene','query','budget'], put: ['project','scope','file','revision'], save: ['project','scope','file','revision'], delete: ['project','scope','revision'] }[sub],
@@ -174,7 +175,7 @@ export async function main(args = process.argv.slice(2)) {
     }
     const result = await ui.task('3/3 备份并应用项目配置', async () => {
       const preview = await plan(home, root, chosen, { conflict: policy });
-      return apply(home, root, chosen, preview.revision, { conflict: policy });
+      return apply(home, root, chosen, preview.revision, { conflict: policy, forbidRemovals: Boolean(options['no-removals']) });
     });
     if (!result.complete) process.exitCode = 2;
     if (ui.active) { ui.result(result, policy); return; }

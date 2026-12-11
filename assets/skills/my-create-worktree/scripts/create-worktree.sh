@@ -6,7 +6,7 @@ fail() { printf '[ERROR] %s\n' "$1" >&2; exit 1; }
 conflict() { printf '[CONFLICT] %s\n' "$1" >&2; exit 2; }
 usage() {
   printf '%s\n' \
-    'Usage: bash create-worktree.sh --branch <name> [--dir <sibling-name>] [--base <ref>] [--reuse-existing]' \
+    'Usage: bash create-worktree.sh --branch <name> [--dir <sibling-name> | --path <absolute-path>] [--base <ref>] [--reuse-existing]' \
     'Default base: HEAD of the calling worktree.' \
     '--reuse-existing: use an existing branch only after the user explicitly chooses it.' \
     'Exit 2: conflict; ask the user to choose before retrying.'
@@ -14,15 +14,17 @@ usage() {
 
 BRANCH=''
 DIR_NAME=''
+EXPLICIT_PATH=''
 BASE_REF=''
 REUSE_EXISTING=false
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --branch|--dir|--base)
+    --branch|--dir|--path|--base)
       [[ $# -ge 2 && -n "$2" && "$2" != --* ]] || fail "Missing value for $1"
       case "$1" in
         --branch) BRANCH="$2" ;;
         --dir) DIR_NAME="$2" ;;
+        --path) EXPLICIT_PATH="$2" ;;
         --base) BASE_REF="$2" ;;
       esac
       shift 2
@@ -35,6 +37,7 @@ done
 
 [[ -n "$BRANCH" ]] || fail '--branch is required'
 [[ "$BRANCH" != -* ]] || fail "Invalid branch name: $BRANCH"
+[[ -z "$EXPLICIT_PATH" || -z "$DIR_NAME" ]] || fail '--path and --dir are mutually exclusive'
 git check-ref-format "refs/heads/$BRANCH" >/dev/null 2>&1 || fail "Invalid branch name: $BRANCH"
 CALLER_ROOT=$(git rev-parse --show-toplevel) || fail 'Run from a Git working tree'
 CALLER_HEAD=$(git -C "$CALLER_ROOT" rev-parse --verify 'HEAD^{commit}') || fail 'The calling worktree has no committed HEAD'
@@ -58,11 +61,39 @@ done < <(git -C "$CALLER_ROOT" worktree list --porcelain -z)
 MAIN_REPO="${WORKTREE_PATHS[0]}"
 REPO_NAME=$(basename "$MAIN_REPO")
 REPO_PARENT=$(dirname "$MAIN_REPO")
-if [[ -z "$DIR_NAME" ]]; then DIR_NAME="${REPO_NAME}-worktree-${BRANCH##*/}"; fi
-case "$DIR_NAME" in
-  .|..|*/*|*$'\n'*|*$'\r'*|*$'\t'*) fail '--dir must be one sibling directory name without control characters' ;;
-esac
-WORKTREE_PATH="${REPO_PARENT}/${DIR_NAME}"
+if [[ -n "$EXPLICIT_PATH" ]]; then
+  case "$EXPLICIT_PATH" in
+    /*) ;;
+    *) fail '--path must be an absolute path' ;;
+  esac
+  case "$EXPLICIT_PATH" in
+    *[[:cntrl:]]*) fail '--path must not contain control characters' ;;
+  esac
+  WORKTREE_PATH=''
+  IFS='/' read -r -a TARGET_PARTS <<< "$EXPLICIT_PATH"
+  for component in "${TARGET_PARTS[@]}"; do
+    case "$component" in
+      '') continue ;;
+      .|..) fail '--path must not contain . or .. components' ;;
+    esac
+    WORKTREE_PATH="${WORKTREE_PATH}/${component}"
+  done
+  [[ -n "$WORKTREE_PATH" ]] || fail '--path must name a worktree directory below the filesystem root'
+else
+  if [[ -z "$DIR_NAME" ]]; then DIR_NAME="${REPO_NAME}-worktree-${BRANCH##*/}"; fi
+  case "$DIR_NAME" in
+    .|..|*/*|*$'\n'*|*$'\r'*|*$'\t'*) fail '--dir must be one sibling directory name without control characters' ;;
+  esac
+  WORKTREE_PATH="${REPO_PARENT}/${DIR_NAME}"
+fi
+
+# Check existing parents before Git creates a branch or missing directories.
+TARGET_PARENT=$(dirname "$WORKTREE_PATH")
+while [[ "$TARGET_PARENT" != / && "$TARGET_PARENT" != . ]]; do
+  [[ ! -L "$TARGET_PARENT" ]] || conflict "Target parent is a symbolic link: $TARGET_PARENT. Choose a direct directory path."
+  [[ ! -e "$TARGET_PARENT" || -d "$TARGET_PARENT" ]] || conflict "Target parent is not a directory: $TARGET_PARENT. Choose another path."
+  TARGET_PARENT=$(dirname "$TARGET_PARENT")
+done
 
 if [[ -e "$WORKTREE_PATH" || -L "$WORKTREE_PATH" ]]; then
   conflict "Target already exists: $WORKTREE_PATH. Ask the user to choose another directory or use the existing workspace; nothing was overwritten."

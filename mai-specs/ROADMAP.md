@@ -26,6 +26,7 @@
 
 | 需求 | 标题 | 优先级 | 说明 |
 |---|---|---|---|
+| 1000 | [跨仓库功能工作区 Skill](1000-multi-repo-workspace/BRIEF.md) | P1 | 规格：simple；成员配置继承、独立 worktree、伙伴上下文与 specs 总览完成；343 项回归、分发验收及实际安装包创建通过，独立 Agent 读取链通过；原生宿主自动加载、Windows 和真实远程认证待验证。 |
 | 997 | [内置 Skill 只读与个人 Skill 独立存储](997-personal-skill-library/BRIEF.md) | P1 | 实现完成；226 项测试、浏览器及实际 npm 卸载重装验收通过。 |
 | 996 | [取消 Coding 工具时清理专属目录](996-tool-directory-cleanup/BRIEF.md) | P1 | 实现完成；231 项测试与浏览器回归通过，目录整体归档清理，保留 .agents 真源。 |
 | 995 | [统一内置资产初始化来源](995-unified-builtin-assets/BRIEF.md) | P1 | 实现与验证完成；全部内置资产使用当前包来源，个人定制保留，发布验收见发行记录。 |

@@ -23,7 +23,7 @@ metadata:
 
 ### Step 2：确定目标与基线
 
-- 从用户请求确定目标仓库、分支名与可选目录名。命名遵循项目规范；信息足够时直接执行。
+- 从用户请求确定目标仓库、分支名与可选目录名或绝对目标路径。命名遵循项目规范；信息足够时直接执行。
 - 用户指定基线时使用该 ref；否则以调用工作区当前 HEAD 的提交为基线。在已有 worktree 内调用，也保持这个含义。primary checkout 仅用于确定新工作区的兄弟目录位置。
 - 未提交修改不在 HEAD 中。用户要求携带未提交工作，或请求、项目约定和当前分支状态相互冲突时，先说明具体差异，让用户选择基线或携带方式。保留原工作区，未经选择不 stash、提交、重置或切换分支。
 
@@ -34,10 +34,12 @@ metadata:
 ```bash
 bash <本Skill所在目录>/scripts/create-worktree.sh --branch "codex/my-feature"
 bash <本Skill所在目录>/scripts/create-worktree.sh --branch "codex/my-feature" --dir "project feature" --base "main"
+bash <本Skill所在目录>/scripts/create-worktree.sh --branch "codex/my-feature" --path "/path/to/workspace/worktrees/backend-a" --base "main"
 ```
 
 - `--branch`：必填，目标本地分支名；默认创建新分支。
 - `--dir`：可选，primary checkout 旁的单个目录名，支持空格；默认 `<仓库名>-worktree-<分支末段>`。
+- `--path` 可选，显式指定目标绝对路径，支持中文和空格，与 `--dir` 互斥。路径中的 `.`、`..`、控制字符以及已有软链接父目录会被拒绝。Git 在检查通过后创建缺失父目录。
 - `--base`：可选，起始分支、标签或提交；省略时固定调用工作区当前 HEAD。
 - `--reuse-existing`：仅在用户明确选择复用已有分支后使用。省略 base 时复用该分支现有提交，显式 base 必须与之相同。
 

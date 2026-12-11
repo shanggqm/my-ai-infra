@@ -72,6 +72,98 @@ test('detached caller uses its committed HEAD and preserves uncommitted changes'
   assert.equal(await fs.readFile(path.join(repo, 'README.md'), 'utf8'), 'uncommitted input\n');
 });
 
+test('explicit path creates a nested workspace with Chinese and spaces', async t => {
+  const { repo, root, initial } = await fixture(t);
+  const target = path.join(root, '功能 workspace', 'worktrees', 'backend-a 中文');
+  const before = await git(repo, 'status', '--porcelain');
+  const r = await run(repo, ['--branch', 'codex/explicit-path', '--path', target + '/']);
+  assert.equal(r.code, 0, r.stderr);
+  assert.equal(await git(target, 'rev-parse', 'HEAD'), initial);
+  assert.equal(await git(target, 'branch', '--show-current'), 'codex/explicit-path');
+  assert.equal(await fs.readFile(path.join(target, 'README.md'), 'utf8'), 'fixture\n');
+  assert.equal(await git(repo, 'status', '--porcelain'), before);
+  assert.ok(r.stdout.includes('Path: ' + target));
+});
+
+test('explicit path validates arguments before changing refs or worktree inventory', async t => {
+  const { repo, root } = await fixture(t);
+  const before = await refs(repo), inventory = await git(repo, 'worktree', 'list', '--porcelain');
+  for (const args of [
+    ['--path'], ['--path', 'relative/target'], ['--path', '/'],
+    ['--path', path.join(root, 'target'), '--dir', 'other'],
+    ['--path', root + '/./target'], ['--path', root + '/../target'],
+    ['--path', root + '/bad\nname'], ['--path', root + '/bad\tname'],
+    ['--path', root + '/bad\u0001name'], ['--path', root + '/bad\u007fname'],
+  ]) {
+    const r = await run(repo, ['--branch', 'codex/invalid-path', ...args]);
+    assert.equal(r.code, 1, JSON.stringify(args) + r.stderr);
+    assert.equal(await refs(repo), before);
+    assert.equal(await git(repo, 'worktree', 'list', '--porcelain'), inventory);
+  }
+  await absent(path.join(root, 'target'));
+});
+
+test('explicit path rejects linked and non-directory parents without writing their targets', async t => {
+  const { repo, root } = await fixture(t);
+  const external = path.join(root, 'external'), linked = path.join(root, 'linked'), dangling = path.join(root, 'dangling'), file = path.join(root, 'parent-file');
+  await fs.mkdir(external);
+  await fs.writeFile(path.join(external, 'user.txt'), 'keep\n');
+  await fs.symlink(external, linked);
+  await fs.symlink(path.join(root, 'missing-parent'), dangling);
+  await fs.writeFile(file, 'keep parent\n');
+  const before = await refs(repo);
+  for (const parent of [linked, dangling, file]) {
+    const r = await run(repo, ['--branch', 'codex/unsafe-path', '--path', path.join(parent, 'nested', 'target')]);
+    assert.equal(r.code, 2, r.stderr);
+    assert.match(r.stderr, /Target parent/);
+    assert.equal(await refs(repo), before);
+  }
+  assert.deepEqual(await fs.readdir(external), ['user.txt']);
+  assert.equal(await fs.readFile(path.join(external, 'user.txt'), 'utf8'), 'keep\n');
+  assert.equal(await fs.readFile(file, 'utf8'), 'keep parent\n');
+  assert.equal(await fs.readlink(linked), external);
+  await absent(path.join(root, 'missing-parent'));
+});
+
+test('explicit path keeps existing-branch reuse and baseline checks', async t => {
+  const { repo, root, initial } = await fixture(t);
+  await git(repo, 'branch', 'feature/path-existing', initial);
+  await fs.writeFile(path.join(repo, 'later.txt'), 'later\n');
+  await commit(repo, 'later');
+  const target = path.join(root, 'workspace', 'worktrees', 'existing');
+  const args = ['--branch', 'feature/path-existing', '--path', target];
+  const before = await refs(repo);
+  const conflict = await run(repo, args);
+  assert.equal(conflict.code, 2, conflict.stderr);
+  const mismatch = await run(repo, [...args, '--reuse-existing', '--base', 'main']);
+  assert.equal(mismatch.code, 2, mismatch.stderr);
+  await absent(path.join(root, 'workspace'));
+  assert.equal(await refs(repo), before);
+  const reused = await run(repo, [...args, '--reuse-existing', '--base', initial]);
+  assert.equal(reused.code, 0, reused.stderr);
+  assert.equal(await git(target, 'rev-parse', 'HEAD'), initial);
+});
+
+test('explicit path preserves occupied targets and detects missing registered targets', async t => {
+  const { repo, root } = await fixture(t);
+  const link = path.join(root, 'occupied-link'), missing = path.join(root, 'workspace', 'missing');
+  await fs.symlink('missing-user-target', link);
+  const beforeLink = await refs(repo);
+  const occupied = await run(repo, ['--branch', 'codex/occupied-path', '--path', link + '/']);
+  assert.equal(occupied.code, 2, occupied.stderr);
+  assert.equal(await fs.readlink(link), 'missing-user-target');
+  assert.equal(await refs(repo), beforeLink);
+  await git(repo, 'worktree', 'add', '-b', 'feature/missing-path', missing);
+  await fs.rm(missing, { recursive: true });
+  const before = await refs(repo), inventory = await git(repo, 'worktree', 'list', '--porcelain');
+  const replacement = await run(repo, ['--branch', 'codex/replacement-path', '--path', missing + '/']);
+  assert.equal(replacement.code, 2, replacement.stderr);
+  assert.match(replacement.stderr, /already registered/);
+  assert.equal(await refs(repo), before);
+  assert.equal(await git(repo, 'worktree', 'list', '--porcelain'), inventory);
+  await absent(missing);
+});
+
 test('existing branch stops for a user choice; explicit reuse keeps its existing commit', async t => {
   const { repo, parent, initial } = await fixture(t);
   await git(repo, 'branch', 'feature/existing', initial);

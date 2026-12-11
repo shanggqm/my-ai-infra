@@ -91,6 +91,13 @@
       ]
     },
     {
+      "name": "my-create-workspace",
+      "label": "跨仓库功能工作区与伙伴上下文",
+      "category": "support",
+      "default": false,
+      "aliases": []
+    },
+    {
       "name": "my-create-memory",
       "label": "审慎提炼个人长期偏好",
       "category": "support",

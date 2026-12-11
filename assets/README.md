@@ -38,6 +38,12 @@ Skill 的 `references/` 保存按需读取的决策规范，`assets/templates/` 
 
 新版本移除 Prompt 资产类型。`init` / `sync` 丢弃目标项目旧 Prompt 正文与入口，用当前包的同名 Skill 替换旧转接入口；旧内容不合并。个人库里的旧 `assets/prompts/` 在写入操作时移除。新增快捷指令通过普通 Skill 目录导入。
 
+## 跨仓库功能工作区
+
+[my-create-workspace](skills/my-create-workspace/SKILL.md) 作为辅助 Skill 按普通目录装配。用户从已安装该 Skill 的仓库会话提供 workspace、共享 specs 和成员来源，脚本调用当前包的 mai 初始化及 worktree helper，为各成员生成独立工作区和本地伙伴上下文。来源仓库的工具与 Skill 选择随首次创建继承，实际结果写入 specs 的 `WORKSPACE.md`。
+
+成员的本地 Feature 和阶段产物沿原有 mai 流程维护。共享资料按实际路径引用，目录权限与真实宿主发现结果分别核验。请求字段、重试与结果约定见[工作区契约](skills/my-create-workspace/references/workspace-contract.md)。
+
 ## 扩展清单
 
 例如 `hooks/check/asset.json`：

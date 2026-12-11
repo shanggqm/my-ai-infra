@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { apply, doctor, plan, publicPlan } from '../src/project.mjs';
@@ -181,7 +182,7 @@ test('HTTP configuration supports authenticated preview/apply and rejects cross-
 });
 test('CLI accepts tool preferences and doctor returns failure for an uninitialized project', async t => {
   const { home, project } = await fixture(t);
-  const cli = new URL('../bin/my-ai-infra.mjs', import.meta.url).pathname;
+  const cli = fileURLToPath(new URL('../bin/my-ai-infra.mjs', import.meta.url));
   await assert.rejects(exec(process.execPath, [cli, 'doctor', '--home', home, '--project', project]));
   await exec(process.execPath, [cli, 'init', '--home', home, '--project', project, '--tools', 'claude,copilot', '--yes']);
   const chosen = JSON.parse(await read(project, '.my-ai-infra.json'));

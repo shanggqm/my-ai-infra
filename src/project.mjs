@@ -293,10 +293,12 @@ export const publicPlan = (p, phase = 'plan') => ({ root: p.root, capabilities: 
 export async function apply(home, project, override, expectedRevision, options = {}) {
   return locked(home, async () => {
     const initial = await plan(home, project, override, options);
+    if (options.forbidRemovals && initial.actions.some(action => action.action === 'remove')) throw Error('初始化计划含移除动作；当前调用禁止移除，请核对并取得相应授权');
     if (initial.actions.some(a => a.action === 'conflict')) throw conflictError(initial);
     if (expectedRevision !== undefined && initial.revision !== expectedRevision) throw Error('Project or assets changed since preview; preview again');
     const seeded = await seed(home);
     const p = await plan(home, project, initial.config, options);
+    if (options.forbidRemovals && p.actions.some(action => action.action === 'remove')) throw Error('初始化计划含移除动作；当前调用禁止移除，请核对并取得相应授权');
     if (expectedRevision !== undefined && p.revision !== expectedRevision) throw Error('Project or assets changed since preview; preview again');
     if (p.actions.some(a => a.action === 'conflict')) throw conflictError(p);
     const registryBefore = await snapshot(home, 'projects.json');

@@ -48,6 +48,9 @@ canonical:
   design_review_skill: assets/skills/my-review-design/SKILL.md
   design_html_skill: assets/skills/my-render-design-html/SKILL.md
   debt_analysis_skill: assets/skills/my-analyze-debt/SKILL.md
+  workspace_skill: assets/skills/my-create-workspace/SKILL.md
+  workspace_script: assets/skills/my-create-workspace/scripts/create-workspace.mjs
+  workspace_runtime: src/workspace.mjs
 configuration:
   global_home: ~/.my-ai-infra
   personal_skills: ~/.my-ai-infra/assets/skills/
@@ -133,6 +136,11 @@ deliverables:
 - assets/skills/my-review-code/SKILL.md
 - assets/skills/my-create-worktree/SKILL.md
 - assets/skills/my-create-worktree/scripts/create-worktree.sh
+- assets/skills/my-create-workspace/SKILL.md
+- assets/skills/my-create-workspace/scripts/create-workspace.mjs
+- assets/skills/my-create-workspace/references/workspace-contract.md
+- assets/skills/my-create-workspace/evals/cases.md
+- src/workspace.mjs
 - assets/skills/my-review-design/SKILL.md
 - assets/skills/my-analyze-debt/SKILL.md
 - assets/skills/my-analyze-debt/references/debt-taxonomy.md
